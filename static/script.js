@@ -12,7 +12,7 @@ async function loadSessions() {
         li.setAttribute("data-id", c.session_id);
         li.style.display = "flex";
         li.style.justifyContent = "space-between";
-        li.style.alignItems = "center"; // align icon vertically
+        li.style.alignItems = "center"; 
         li.style.padding = "5px 0";
 
         const span = document.createElement("span");
@@ -22,7 +22,7 @@ async function loadSessions() {
 
         const btn = document.createElement("button");
         btn.className = "delete-btn";
-        btn.innerHTML = '<i class="fa-solid fa-trash"></i>'; // recycle bin icon
+        btn.innerHTML = '<i class="fa-solid fa-trash"></i>'; 
         btn.style.width = "40px"; // fixed width
         btn.onclick = () => deleteChat(c.session_id);
 
@@ -248,7 +248,7 @@ if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
 
 
 
-// Trigger send button on Enter key
+
 const input = document.getElementById("message");
 const sendBtn = document.getElementById("send-btn");
 
@@ -261,11 +261,11 @@ input.addEventListener("input", () => {
     }
 });
 
-// Trigger send button on Enter key (only if input has text)
+// Trigger send button on Enter key 
 input.addEventListener("keydown", function (e) {
     if (e.key === "Enter" && input.value.trim() !== "") {
-        e.preventDefault(); // prevent newline
-        sendBtn.click();    // click Send button
+        e.preventDefault(); // prevents newline
+        sendBtn.click();    
     }
 });
 

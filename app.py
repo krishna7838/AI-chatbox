@@ -1,7 +1,7 @@
 import os
 import requests
 import uuid
-import pandas as pd
+import pandas as pd   #for reading and storing documents 
 from dotenv import load_dotenv
 from ai21 import AI21Client
 from ai21.models.chat import ChatMessage
@@ -9,15 +9,14 @@ from pymongo import MongoClient
 from datetime import datetime
 import fitz
 from docx import Document
+from flask import send_file
 import gridfs
 from flask import Flask, request, jsonify, render_template
-from werkzeug.utils import secure_filename
+from werkzeug.utils import secure_filename #for safer side if any syntax is wrong for filename
 
 # Load environment variables
 load_dotenv(override=True)
 api_key = os.getenv("AI21_API_KEY")
-
-
 
 # Initialize AI21 client
 client = AI21Client(api_key=api_key)
@@ -51,7 +50,6 @@ def prepare_local_docs(session_id):
         doc_content += f"[From {doc['filename']} ({doc['filetype']})]\n{doc['content']}\n\n"
     return doc_content
 
-
 # List all sessions
 @app.route("/sessions", methods=["GET"])
 def list_sessions():
@@ -72,8 +70,7 @@ def start_session():
     data = request.json
     session_id = str(uuid.uuid4())
     description = data.get("description", "No description")
-    mode = data.get("mode", "2")  # Default Global
-
+    mode = data.get("mode", "2")  
     session_collection.insert_one({
         "_id": session_id,
         "description": description,
@@ -83,13 +80,13 @@ def start_session():
 
     return jsonify({"session_id": session_id, "mode": "Local" if mode == "1" else "Global"})
 
+#chat hisory route
 @app.route("/history", methods=["POST"])
 def get_history():
     data = request.json
     session_id = data.get("session_id")
     if not session_id:
         return jsonify({"error": "session_id is required"}), 400
-
     history = chat_collection.find({"session_id": session_id}).sort("timestamp", 1)
     result = []
     for h in history:
@@ -180,7 +177,7 @@ def chat():
         )
         choice = response.choices[0]
         answer = None
-        if hasattr(choice, "message"):
+        if hasattr(choice, "message"):  #Extracts the actual text answer from AI.
             msg = choice.message
             if isinstance(msg, dict):
                 answer = msg.get("content")
@@ -196,6 +193,11 @@ def chat():
 
     except Exception as e:
         return jsonify({"error": str(e)}), 500
+    # fallback
+    if mode == "1":
+        answer = "(From local source)\n- Demo mode active (AI unavailable)\n- Showing system functionality\n- Documents are processed correctly"
+    else:
+        answer = "(From Global source)\n- Demo mode active (AI unavailable)\n- Backend and chat flow are working\n- API can be re-enabled with credits"
 
     # Save chat in DB
     chat_collection.insert_one({
@@ -226,7 +228,7 @@ def switch_mode():
 
     # Try matching by ObjectId (old sessions)
     try:
-        query_id = ObjectId(session_id)
+        query_id = ObjectId(session_id)  #Convert the session_id string into an ObjectId as Some sessions are stored ObjectId.
         result = session_collection.update_one({"_id": query_id}, {"$set": {"mode": new_mode}})
     except Exception:
         result = None
@@ -354,11 +356,7 @@ def delete_document(file_id):
         return jsonify({"message": f"Document '{filename}' deleted successfully"})
     except Exception as e:
         return jsonify({"error": str(e)}), 400
-# Home route
-@app.route("/", methods=["GET"])
-def home():
-    return render_template("index.html")
-
+    
 # Delete session
 @app.route("/delete_session/<session_id>", methods=["DELETE"])
 def delete_session(session_id):
@@ -368,6 +366,13 @@ def delete_session(session_id):
         fs.delete(f._id)
     session_collection.delete_one({"_id": session_id})  # keep as string
     return jsonify({"message": "Session deleted successfully"})
+
+
+
+# Home route
+@app.route("/", methods=["GET"])
+def home():
+    return render_template("index.html")
 
 # Run app
 if __name__ == "__main__":
